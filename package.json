@@ -1,7 +1,11 @@
 {
   "name": "@rentprog/cli",
-  "version": "0.1.1",
-  "description": "RentProg in the terminal for AI agents and scripts: every tool of your RentProg MCP catalog as a command.",
+  "version": "0.1.2",
+  "description": "Official RentProg CLI for AI agents and scripts: every tool of your RentProg MCP catalog as a command.",
+  "keywords": ["rentprog", "cli", "mcp", "ai-agents", "car-rental", "rental-software", "fleet-management"],
+  "homepage": "https://docs.rentprog.com/settings/ai-agents",
+  "bugs": { "url": "https://github.com/RentProg/rentprog-cli/issues" },
+  "author": { "name": "RentProg", "url": "https://rentprog.com/en" },
   "type": "module",
   "bin": {
     "rentprog": "bin/rentprog.js"
