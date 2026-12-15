@@ -1,5 +1,12 @@
 name: ci
-on: [push, pull_request]
+# One run per change: pull requests, and main after a merge (not every push of a PR branch twice).
+on:
+  push: { branches: [main] }
+  pull_request:
+# A new commit on the same PR cancels the run for the previous one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,9 +19,13 @@ jobs:
       - run: npm test
   mutate:
     runs-on: ubuntu-latest
+    # every mutant still runs against the full suite; shards only split the list
+    strategy: { fail-fast: false, matrix: { shard: [0, 1, 2, 3] } }
+    name: mutate (${{ matrix.shard }}/4)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: npm ci
       - run: npm run mutate
+        env: { MUTATE_SHARD: "${{ matrix.shard }}/4" }
