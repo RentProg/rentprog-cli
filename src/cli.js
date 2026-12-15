@@ -79,7 +79,7 @@ async function login(rest, io, paths) {
     if (loginSaves({ foreign })) { saveConfig(paths, { url, key }); writeTools(paths, url, key, list); }
     const saved = foreign ? " — not saved (foreign host)" : "";
     io.stderr.write(who
-      ? `Connected: ${visible(who.user?.name ?? "?")} (${maskKey(key)})${saved}\nLevels: ${JSON.stringify(who.levels ?? {})}\nNext: ${io.argv0} tools\n`
+      ? `Connected: ${visible(who.user?.name ?? "?")} (${maskKey(key)})${saved}\nLevels: ${visible(JSON.stringify(who.levels ?? {}))}\nNext: ${io.argv0} tools\n`
       : `Connected (${maskKey(key)})${saved}: key of the previous format — read-only, ${list.length} tools. Reissue it in your RentProg profile to get the full catalog.\n`);
     return 0;
   } finally { await client.close(); }
@@ -167,7 +167,7 @@ async function callWrite(client, tool, args, cli, format, io) {
   let final = w;
   const sc = w.result.structuredContent ?? {};
   if (cli.wait && !w.result.isError && isPending(sc.status) && sc.operation_id) final = await waitFor(client, sc.operation_id, cli.wait === true ? 120 : cli.wait, io);
-  else if (!w.result.isError && isPending(sc.status)) io.stderr.write(`Operation ${visible(sc.operation_id ?? "")} is ${visible(sc.status)}. Wait for it (do not rerun the write): ${io.argv0} operation_status --operation-id ${sc.operation_id ?? "…"} --wait\n`);
+  else if (!w.result.isError && isPending(sc.status)) io.stderr.write(`Operation ${visible(sc.operation_id ?? "")} is ${visible(sc.status)}. Wait for it (do not rerun the write): ${io.argv0} operation_status --operation-id ${visible(sc.operation_id ?? "…")} --wait\n`);
   if (final.outcome.kind === "transport") {
     const e = final.outcome.error;
     return fail(io, final.outcome, { error: "transport", message: `${e.message} while waiting; the write was accepted — check: ${io.argv0} operation_status --operation-id ${sc.operation_id}`, details: { status: e.status ?? null, operation_id: sc.operation_id } });

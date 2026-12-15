@@ -1,5 +1,6 @@
 // src/wait.js — --wait: poll operation_status (cli-contract §7), FM-05; returns {result, outcome}, result null on a transport failure
 import { TransportError } from "./http.js";
+import { visible } from "./output.js";
 const PENDING = ["pending_approval", "accepted", "in_progress"];
 export const isPending = (status) => PENDING.includes(status);
 const EXPIRED = Symbol("expired");
@@ -17,7 +18,7 @@ export async function waitFor(client, operationId, seconds, io) {
   const interval = Number(io.env.RENTPROG_WAIT_INTERVAL_MS ?? 5000);
   let result = null;
   const expired = () => {
-    io.stderr.write(`still waiting; check later: ${io.argv0} operation_status --operation-id ${operationId} --wait\n`);
+    io.stderr.write(`still waiting; check later: ${io.argv0} operation_status --operation-id ${visible(operationId)} --wait\n`);
     const r = result ?? { structuredContent: { status: "pending_approval", operation_id: operationId } };
     return { result: r, outcome: { kind: "result", result: r, fromOperationStatus: true, waitExpired: true } };
   };

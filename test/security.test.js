@@ -117,3 +117,31 @@ test("SEC-4: ошибка инструмента и имя владельца в
   assert.equal(await main(["login", "--url", srv.url, "--key-stdin"], { ...h2.io, stdin: Object.assign(Readable.from([KEY]), { isTTY: false }) }), 0);
   assert.doesNotMatch(h2.stderr(), new RegExp(ESC));
 });
+
+test("SEC-4: подсказка об ожидающей операции — без управляющих символов (оба вхождения operation_id)", async (t) => {
+  const PAY = { name: "pay_fine", description: "Pay.", inputSchema: { type: "object", required: ["fine_id", "idempotency_key"], properties: { fine_id: { type: "integer" }, idempotency_key: { type: "string" } } }, annotations: { readOnlyHint: false } };
+  const srv = await startFakeServer({ tools: [PAY], handler: async () => ({ structuredContent: { status: "pending_approval", operation_id: `9${ESC}]0;x\u0007` } }) }); t.after(srv.close);
+  const h = harness({ RENTPROG_API_KEY: KEY, RENTPROG_MCP_URL: srv.url });
+  assert.equal(await main(["pay_fine", "--fine-id", "1"], h.io), 10);
+  assert.match(h.stderr(), /--operation-id 9\\x1b\]0;x\\x07 --wait/);
+  assert.doesNotMatch(h.stderr(), new RegExp(`[${ESC}\u0007]`));
+});
+
+test("SEC-4: уровни при входе — без C1 (JSON.stringify экранирует только C0)", async (t) => {
+  const srv = await startFakeServer({ tools: [R("whoami")], handler: async () => ({ structuredContent: { user: { name: "Ivan" }, levels: { crm: "read\u009b2J" } } }) }); t.after(srv.close);
+  const h = harness({}, { stdin: Object.assign(Readable.from([KEY]), { isTTY: false }) });
+  assert.equal(await main(["login", "--key-stdin", "--url", srv.url], h.io), 0);
+  assert.doesNotMatch(h.stderr(), /\u009b/);
+  assert.match(h.stderr(), /read\\x9b2J/);
+});
+
+test("SEC-4: --wait по истечении срока — подсказка с operation_id от сервера без управляющих символов", { timeout: 15_000 }, async (t) => {
+  const PAY = { name: "pay_fine", description: "Pay.", inputSchema: { type: "object", required: ["fine_id", "idempotency_key"], properties: { fine_id: { type: "integer" }, idempotency_key: { type: "string" } } }, annotations: { readOnlyHint: false } };
+  const OP = { name: "operation_status", description: "Op.", inputSchema: { type: "object", required: ["operation_id"], properties: { operation_id: { type: "string" } } }, annotations: { readOnlyHint: true } };
+  const id = `9${ESC}[2J`;
+  const srv = await startFakeServer({ tools: [PAY, OP], handler: async () => ({ structuredContent: { status: "pending_approval", operation_id: id } }) }); t.after(srv.close);
+  const h = harness({ RENTPROG_API_KEY: KEY, RENTPROG_MCP_URL: srv.url, RENTPROG_WAIT_INTERVAL_MS: "20" });
+  assert.equal(await main(["pay_fine", "--fine-id", "1", "--wait", "1"], h.io), 10);
+  assert.match(h.stderr(), /still waiting; check later: .*--operation-id 9\\x1b\[2J --wait/);
+  assert.doesNotMatch(h.stderr(), new RegExp(ESC));
+});
