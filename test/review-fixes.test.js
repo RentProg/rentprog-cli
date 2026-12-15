@@ -95,6 +95,6 @@ test("прокси окружения используется и при NODE_US
   proxy.on("connect", (req, sock) => { proxied++; sock.destroy(); });
   await new Promise((r) => proxy.listen(0, "127.0.0.1", r));
   t.after(() => new Promise((r) => { proxy.closeAllConnections(); proxy.close(() => r()); }));
-  await assert.rejects(connect({ url: target.url.replace("127.0.0.1", "localhost"), key: target.key, timeoutMs: 3000, env: { HTTP_PROXY: `http://127.0.0.1:${proxy.address().port}`, NODE_USE_ENV_PROXY: "1", NO_PROXY: "" } }));
+  await assert.rejects(connect({ url: target.url.replace("127.0.0.1", "mcp.proxied.invalid"), key: target.key, timeoutMs: 3000, env: { HTTP_PROXY: `http://127.0.0.1:${proxy.address().port}`, NODE_USE_ENV_PROXY: "1", NO_PROXY: "" } }));   // non-loopback: loopback goes direct (SEC-2)
   assert.ok(proxied > 0, "request bypassed the proxy");
 });

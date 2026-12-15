@@ -34,10 +34,10 @@ In RentProg open **Profile → AI agent keys**, create a key and copy the CLI co
 contains your key and the server address of your region:
 
 ```bash
-npx -y @rentprog/cli@1 login rpa_… --url https://…/mcp
+echo rpa_… | npx -y @rentprog/cli@1 login --key-stdin --url https://…/mcp
 ```
 
-The command checks the key, prints whose key it is and what it may do, and saves it for the next commands
+The key goes in on stdin, so it never appears in the process list. The command checks the key, prints whose key it is and what it may do, and saves it for the next commands
 (`~/.config/rentprog/config.json`, readable only by you). Install globally to type `rentprog` instead of the `npx` prefix:
 
 ```bash
@@ -47,8 +47,10 @@ npm i -g @rentprog/cli
 Coming from 0.x: commands, flags and the saved key are unchanged — replace `@rentprog/cli@0` with `@rentprog/cli@1` in
 saved commands, or run `npm i -g @rentprog/cli@latest`.
 
-Other ways to pass the key: `rentprog login --key-stdin --url …` (key from stdin), a hidden prompt in a terminal, or the
-`RENTPROG_API_KEY` and `RENTPROG_MCP_URL` environment variables (nothing is saved). `rentprog logout` removes the saved key.
+Other ways to pass the key: a hidden prompt (`rentprog login --url …` in a terminal), or the `RENTPROG_API_KEY` and
+`RENTPROG_MCP_URL` environment variables (nothing is saved). `rentprog login rpa_… --url …` still works but prints a
+warning: a key in the command line can be seen by other users of the computer and stays in shell history.
+`rentprog logout` removes the saved key.
 
 ## Use
 
@@ -104,6 +106,11 @@ or `RENTPROG_NO_INPUT=1` forces JSON and never asks questions.
 The key is sent only to RentProg servers and to `localhost`; another address is refused unless you pass `--allow-host`
 together with `RENTPROG_API_KEY` (and only over https). The saved key is
 never sent to a different address than the one it was checked against. The CLI prints only the last 4 characters of a key.
+Requests to `localhost` always go direct, never through `HTTP_PROXY`.
+
+Data in your RentProg account can be written by your clients (names, CRM messages). The CLI treats it as data: control
+characters are shown as text in a terminal (`\x1b`), and in CSV a text cell that a spreadsheet would read as a formula
+(`=`, `@`, `+`/`-` followed by more than a number) starts with an apostrophe. JSON output is exact.
 
 ## Support
 

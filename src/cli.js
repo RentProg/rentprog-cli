@@ -8,7 +8,7 @@ import { connect } from "./client.js";
 import { readTools, writeTools } from "./cache.js";
 import { parseToolArgs, checkFormat } from "./flags.js";
 import { validateArgs } from "./validate.js";
-import { render, defaultFormat } from "./output.js";
+import { render, defaultFormat, visible } from "./output.js";
 import { fetchAll } from "./pages.js";
 import { exitCode } from "./exit.js";
 import { runWrite } from "./write.js";
@@ -22,7 +22,7 @@ function timeoutMs(env) {
   if (!Number.isFinite(s) || s < 1 || s > 3600) throw new CliError(2, "RENTPROG_TIMEOUT: seconds, from 1 to 3600");
   return s * 1000;
 }
-const USAGE = (a) => `usage: ${a} login <key> [--url <address>] | logout | whoami | tools [--read|--write] [--grep <text>] | help <tool> | <tool> [flags]\n`;
+const USAGE = (a) => `usage: ${a} login [--key-stdin] [--url <address>] | logout | whoami | tools [--read|--write] [--grep <text>] | help <tool> | <tool> [flags]\n`;
 
 // Error to stderr: text in a terminal, JSON {error, message, details, exit_code} otherwise (cli-contract §2)
 function fail(io, outcome, payload) {
@@ -30,7 +30,7 @@ function fail(io, outcome, payload) {
   const tty = interactive({ stdin: io.stdin, stdout: io.stdout, cli: { noInput: io.noInput }, env: io.env });
   // hints from other modules say `rentprog …`; repeat the way the CLI was started (REQ-01: npx or the installed command)
   payload = { ...payload, message: String(payload.message ?? "").replace(/\brentprog (?=(login|help|tools|whoami|operation_status)\b)/g, `${io.argv0} `) };
-  io.stderr.write(tty ? `${payload.message}\n` : `${JSON.stringify({ error: payload.error ?? "error", message: payload.message, details: payload.details ?? {}, exit_code: code })}\n`);
+  io.stderr.write(tty ? `${visible(payload.message)}\n` : `${JSON.stringify({ error: payload.error ?? "error", message: payload.message, details: payload.details ?? {}, exit_code: code })}\n`);
   return code;
 }
 const toolError = (r) => ({ error: r.structuredContent?.error ?? "tool_error", message: r.structuredContent?.message ?? r.content?.[0]?.text ?? "tool error", details: r.structuredContent?.details ?? {} });
@@ -48,6 +48,9 @@ export function loginKey({ foreign, rest, env }) {
   if (foreign) return env.RENTPROG_API_KEY;
   return rest[0] && !rest[0].startsWith("--") ? rest[0] : null;
 }
+// A key in argv is visible to other users of the machine (process list) and stays in shell history (Daybreak #1)
+const argvKeyWarning = (argv0) =>
+  `warning: a key in the command line can be seen by other users of this computer and stays in shell history; next time pass it on stdin: echo rpa_… | ${argv0} login --key-stdin --url <address>\n`;
 
 export const loginSaves = ({ foreign }) => !foreign;   // a key checked on a foreign host (--allow-host) is never saved
 
@@ -59,9 +62,10 @@ async function login(rest, io, paths) {
     throw new CliError(2, `address not allowed: ${url} (only RentProg addresses; for another host use RENTPROG_API_KEY with --allow-host, nothing is saved)`);
   if (foreign && !isAllowedUrl(url, { allowHost: true })) throw new CliError(2, `address not allowed: ${url} (another host only over https)`);
   let key = loginKey({ foreign, rest, env: io.env });
+  if (key && !foreign) io.stderr.write(argvKeyWarning(io.argv0));
   if (!key && rest.includes("--key-stdin")) key = await readStdin(io.stdin);
   if (!key && interactive({ stdin: io.stdin, stdout: io.stdout, cli: { noInput: io.noInput }, env: io.env })) key = await askSecret("RentProg key (rpa_…): ", io);
-  if (!key) throw new CliError(2, `key required: ${io.argv0} login <key> --url <address from your RentProg profile>`);
+  if (!key) throw new CliError(2, `key required: echo rpa_… | ${io.argv0} login --key-stdin --url <address from your RentProg profile>`);
   const client = await connect({ url, key, timeoutMs: timeoutMs(io.env), env: io.env });
   try {
     const list = await client.listTools();
@@ -75,7 +79,7 @@ async function login(rest, io, paths) {
     if (loginSaves({ foreign })) { saveConfig(paths, { url, key }); writeTools(paths, url, key, list); }
     const saved = foreign ? " — not saved (foreign host)" : "";
     io.stderr.write(who
-      ? `Connected: ${who.user?.name ?? "?"} (${maskKey(key)})${saved}\nLevels: ${JSON.stringify(who.levels ?? {})}\nNext: ${io.argv0} tools\n`
+      ? `Connected: ${visible(who.user?.name ?? "?")} (${maskKey(key)})${saved}\nLevels: ${visible(JSON.stringify(who.levels ?? {}))}\nNext: ${io.argv0} tools\n`
       : `Connected (${maskKey(key)})${saved}: key of the previous format — read-only, ${list.length} tools. Reissue it in your RentProg profile to get the full catalog.\n`);
     return 0;
   } finally { await client.close(); }
@@ -163,7 +167,7 @@ async function callWrite(client, tool, args, cli, format, io) {
   let final = w;
   const sc = w.result.structuredContent ?? {};
   if (cli.wait && !w.result.isError && isPending(sc.status) && sc.operation_id) final = await waitFor(client, sc.operation_id, cli.wait === true ? 120 : cli.wait, io);
-  else if (!w.result.isError && isPending(sc.status)) io.stderr.write(`Operation ${sc.operation_id ?? ""} is ${sc.status}. Wait for it (do not rerun the write): ${io.argv0} operation_status --operation-id ${sc.operation_id ?? "…"} --wait\n`);
+  else if (!w.result.isError && isPending(sc.status)) io.stderr.write(`Operation ${visible(sc.operation_id ?? "")} is ${visible(sc.status)}. Wait for it (do not rerun the write): ${io.argv0} operation_status --operation-id ${visible(sc.operation_id ?? "…")} --wait\n`);
   if (final.outcome.kind === "transport") {
     const e = final.outcome.error;
     return fail(io, final.outcome, { error: "transport", message: `${e.message} while waiting; the write was accepted — check: ${io.argv0} operation_status --operation-id ${sc.operation_id}`, details: { status: e.status ?? null, operation_id: sc.operation_id } });

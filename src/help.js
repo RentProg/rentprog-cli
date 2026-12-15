@@ -1,5 +1,5 @@
 // src/help.js — REQ-03: description, arguments and how to pass them, reads / writes
-import { render } from "./output.js";
+import { render, visible } from "./output.js";
 import { shape, kebab, RESERVED } from "./flags.js";
 const isWrite = (t) => t.annotations?.readOnlyHint === false;
 const SERVICE = ["idempotency_key", "preview_token"];
@@ -24,7 +24,7 @@ export function helpText(t, argv0 = "rentprog") {
   const writeNote = isWrite(t)
     ? "\nWrites: the CLI adds an idempotency key; a preview is applied with --yes (or y/N in a terminal); --wait waits for approval.\n"
     : "";
-  return `${t.name} (${isWrite(t) ? "writes" : "reads"})\n${t.description ?? ""}\n\n${rows.length ? render({ items: rows }, "table") : "(no arguments)\n"}` +
+  return `${visible(t.name)} (${isWrite(t) ? "writes" : "reads"})\n${visible(t.description ?? "")}\n\n${rows.length ? render({ items: rows }, "table") : "(no arguments)\n"}` +
     `Any argument can also go in --args '<json object>' or --args @file.json; a flag replaces that property.\n${writeNote}` +
     `Example: ${argv0} ${t.name}${req.filter((k) => !SERVICE.includes(k)).map((k) => ` --${kebab(k)} …`).join("")}\n`;
 }

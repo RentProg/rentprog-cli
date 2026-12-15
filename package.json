@@ -1,6 +1,6 @@
 {
   "name": "@rentprog/cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official RentProg CLI for AI agents and scripts: every tool of your RentProg MCP catalog as a command.",
   "keywords": ["rentprog", "cli", "mcp", "ai-agents", "car-rental", "rental-software", "fleet-management"],
   "homepage": "https://docs.rentprog.com/settings/ai-agents",

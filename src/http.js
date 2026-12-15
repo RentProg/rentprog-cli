@@ -1,5 +1,6 @@
 // src/http.js
-import { fetch as undiciFetch, EnvHttpProxyAgent } from "undici";
+import { fetch as undiciFetch, EnvHttpProxyAgent, Agent } from "undici";
+import { isLoopback } from "./hosts.js";
 
 export class TransportError extends Error {
   constructor(phase, message, extra = {}) { super(message); this.phase = phase; Object.assign(this, extra); }
@@ -12,12 +13,15 @@ export function makeFetch({ timeoutMs = 60000, env = process.env } = {}) {
   const dispatcher = hasProxy
     ? new EnvHttpProxyAgent({ httpProxy: env.HTTP_PROXY || env.http_proxy, httpsProxy: env.HTTPS_PROXY || env.https_proxy, noProxy: env.NO_PROXY ?? env.no_proxy })
     : undefined;
+  // loopback (a local stand) always goes direct: a proxy must never see a key sent over plain http (Daybreak #2)
+  const direct = new Agent();
   const last = { status: null, retryAfter: null };
   const fetchImpl = async (input, init = {}) => {
     const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(init.signal ? [init.signal] : [])]);
     let res;
     try {
-      res = await undiciFetch(input, { ...init, signal, ...(dispatcher ? { dispatcher } : {}) });
+      const via = isLoopback(input instanceof Request ? input.url : String(input)) ? direct : dispatcher;
+      res = await undiciFetch(input, { ...init, signal, ...(via ? { dispatcher: via } : {}) });
     } catch (e) {
       const code = e?.cause?.code;
       throw new TransportError(BEFORE_SEND.has(code) ? "before_send" : "after_send", `network error: ${code || e.name}`, { cause: e });
