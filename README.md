@@ -17,7 +17,7 @@
 </p>
 
 > [!NOTE]
-> **This is the official repository of [RentProg](https://rentprog.com/en)**, published and maintained by RentProg Unipessoal Lda (Portugal), the company behind the RentProg rental management software. The package is published to npm from this repository by GitHub Actions with [provenance](https://www.npmjs.com/package/@rentprog/cli), and the key window in RentProg gives the same `npx -y @rentprog/cli@0` command shown below.
+> **This is the official repository of [RentProg](https://rentprog.com/en)**, published and maintained by RentProg Unipessoal Lda (Portugal), the company behind the RentProg rental management software. The package is published to npm from this repository by GitHub Actions with [provenance](https://www.npmjs.com/package/@rentprog/cli), and the key window in RentProg gives the same `npx -y @rentprog/cli@1` command shown below.
 
 RentProg in the terminal for AI agents and scripts. Every tool of your RentProg MCP catalog becomes a command:
 bookings, cars, clients, CRM, money, staff — exactly what your key allows.
@@ -34,7 +34,7 @@ In RentProg open **Profile → AI agent keys**, create a key and copy the CLI co
 contains your key and the server address of your region:
 
 ```bash
-npx -y @rentprog/cli@0 login rpa_… --url https://…/mcp
+npx -y @rentprog/cli@1 login rpa_… --url https://…/mcp
 ```
 
 The command checks the key, prints whose key it is and what it may do, and saves it for the next commands
@@ -43,6 +43,9 @@ The command checks the key, prints whose key it is and what it may do, and saves
 ```bash
 npm i -g @rentprog/cli
 ```
+
+Coming from 0.x: commands, flags and the saved key are unchanged — replace `@rentprog/cli@0` with `@rentprog/cli@1` in
+saved commands, or run `npm i -g @rentprog/cli@latest`.
 
 Other ways to pass the key: `rentprog login --key-stdin --url …` (key from stdin), a hidden prompt in a terminal, or the
 `RENTPROG_API_KEY` and `RENTPROG_MCP_URL` environment variables (nothing is saved). `rentprog logout` removes the saved key.
