@@ -1,10 +1,32 @@
-# RentProg CLI
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RentProg/rentprog-claude-plugin/main/.claude-plugin/icon.png" alt="RentProg" width="96" height="96">
+</p>
+
+<h1 align="center">RentProg CLI</h1>
+
+<p align="center">
+  <b>Official command-line tool by RentProg</b> · <code>@rentprog/cli</code> on npm
+</p>
+
+<p align="center">
+  <a href="https://rentprog.com/en">Website</a> ·
+  <a href="https://docs.rentprog.com/settings/ai-agents">Documentation</a> ·
+  <a href="https://rentprog.com/en/tariffs">Pricing</a> ·
+  <a href="https://rentprog.com/en/privacy">Privacy policy</a> ·
+  <a href="https://rentprog.com/en/contacts">Contact</a>
+</p>
+
+> [!NOTE]
+> **This is the official repository of [RentProg](https://rentprog.com/en)**, published and maintained by RentProg Unipessoal Lda (Portugal), the company behind the RentProg rental management software. The package is published to npm from this repository by GitHub Actions with [provenance](https://www.npmjs.com/package/@rentprog/cli), and the key window in RentProg gives the same `npx -y @rentprog/cli@1` command shown below.
 
 RentProg in the terminal for AI agents and scripts. Every tool of your RentProg MCP catalog becomes a command:
 bookings, cars, clients, CRM, money, staff — exactly what your key allows.
 
-Made for agents that run shell commands — above all ChatGPT agent mode, which cannot connect an MCP server with a
-key — and for your own scripts. Requires Node.js 20.18 or newer.
+Made for agents that run shell commands and for your own scripts. Requires Node.js 20.18 or newer.
+
+Claude (web, desktop, Claude Code) and ChatGPT do not need the CLI: they connect to RentProg directly as a connector,
+signing in with your RentProg account, no key needed — see the [setup guide](https://docs.rentprog.com/settings/ai-agents).
+Use the CLI when an agent can only run commands, or when you script RentProg yourself.
 
 ## Connect
 
@@ -12,7 +34,7 @@ In RentProg open **Profile → AI agent keys**, create a key and copy the CLI co
 contains your key and the server address of your region:
 
 ```bash
-npx -y @rentprog/cli@0 login rpa_… --url https://…/mcp
+npx -y @rentprog/cli@1 login rpa_… --url https://…/mcp
 ```
 
 The command checks the key, prints whose key it is and what it may do, and saves it for the next commands
@@ -21,6 +43,9 @@ The command checks the key, prints whose key it is and what it may do, and saves
 ```bash
 npm i -g @rentprog/cli
 ```
+
+Coming from 0.x: commands, flags and the saved key are unchanged — replace `@rentprog/cli@0` with `@rentprog/cli@1` in
+saved commands, or run `npm i -g @rentprog/cli@latest`.
 
 Other ways to pass the key: `rentprog login --key-stdin --url …` (key from stdin), a hidden prompt in a terminal, or the
 `RENTPROG_API_KEY` and `RENTPROG_MCP_URL` environment variables (nothing is saved). `rentprog logout` removes the saved key.
@@ -69,7 +94,7 @@ or `RENTPROG_NO_INPUT=1` forces JSON and never asks questions.
 
 - **Any agent:** set `RENTPROG_NO_INPUT=1` (or pass `--no-input`) so the CLI never waits for a y/N answer, even in a
   pseudo-terminal; confirm previews with `--yes` or the printed continuation.
-- **ChatGPT agent mode** — works as is; the CLI uses the sandbox proxy from `HTTPS_PROXY`.
+- **ChatGPT agent mode** — works as is; the CLI uses the sandbox proxy from `HTTPS_PROXY`. (In regular ChatGPT conversations, connect RentProg as an app instead — see the setup guide.)
 - **Codex CLI** — its default sandbox has no network: run `login` outside the sandbox once and allow network for the
   commands (cloud Codex: allow `registry.npmjs.org` and your MCP address).
 - Behind a corporate proxy set `HTTPS_PROXY` (and `NO_PROXY`); extra root certificates — `NODE_EXTRA_CA_CERTS`.
@@ -79,6 +104,14 @@ or `RENTPROG_NO_INPUT=1` forces JSON and never asks questions.
 The key is sent only to RentProg servers and to `localhost`; another address is refused unless you pass `--allow-host`
 together with `RENTPROG_API_KEY` (and only over https). The saved key is
 never sent to a different address than the one it was checked against. The CLI prints only the last 4 characters of a key.
+
+## Support
+
+- Setup guide: [How to connect an AI agent to RentProg](https://docs.rentprog.com/settings/ai-agents)
+- Help center: [docs.rentprog.com](https://docs.rentprog.com)
+- Questions about your account or plan: [contact RentProg](https://rentprog.com/en/contacts) or write to support in the RentProg app
+- Problems with the CLI itself: [open an issue](https://github.com/RentProg/rentprog-cli/issues)
+- Claude Code users: the [RentProg plugin](https://github.com/RentProg/rentprog-claude-plugin) adds ready-made skills on top of the same tools
 
 ## License
 

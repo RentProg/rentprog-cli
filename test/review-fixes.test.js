@@ -69,9 +69,9 @@ test("y/N: пустой ответ и конец ввода (Ctrl-D) — «не�
 
 test("подсказки повторяют способ запуска (REQ-01): npx-префикс вместо rentprog", async () => {
   const h = harness();
-  h.io.argv0 = "npx -y @rentprog/cli@0";
+  h.io.argv0 = "npx -y @rentprog/cli@1";
   assert.equal(await main(["whoami"], h.io), 2);
-  assert.match(JSON.parse(h.stderr()).message, /npx -y @rentprog\/cli@0 login/);
+  assert.match(JSON.parse(h.stderr()).message, /npx -y @rentprog\/cli@1 login/);
 });
 
 test("закрытый stdout (| head) — без стека и с кодом 0", { timeout: 20_000 }, async (t) => {
