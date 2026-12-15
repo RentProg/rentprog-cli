@@ -50,17 +50,19 @@ test("прокси окружения без NODE_USE_ENV_PROXY: запросы 
   let proxied = 0;
   const proxy = http.createServer((req, res) => {
     proxied++;
-    const up = http.request(req.url, { method: req.method, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+    const u = new URL(req.url); u.hostname = "127.0.0.1";   // the proxy resolves the name, not the CLI
+    const up = http.request(u, { method: req.method, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
     req.pipe(up);
   });
   proxy.on("connect", (req, sock, head) => {   // undici ProxyAgent туннелирует CONNECT и для http
     proxied++;
-    const [h, p] = req.url.split(":");
-    const up = net.connect(Number(p), h, () => { sock.write("HTTP/1.1 200 Connection Established\r\n\r\n"); up.write(head); up.pipe(sock); sock.pipe(up); });
+    const p = req.url.split(":").pop();
+    const up = net.connect(Number(p), "127.0.0.1", () => { sock.write("HTTP/1.1 200 Connection Established\r\n\r\n"); up.write(head); up.pipe(sock); sock.pipe(up); });
     up.on("error", () => sock.destroy()); sock.on("error", () => up.destroy());
   });
   const env = { HTTP_PROXY: `http://127.0.0.1:${await listen(t, proxy)}`, NO_PROXY: "" };
-  const c = await connect({ url: target.url.replace("127.0.0.1", "localhost"), key: target.key, timeoutMs: 5000, env });
+  // a non-loopback name: loopback always goes direct (test/security.test.js, SEC-2)
+  const c = await connect({ url: target.url.replace("127.0.0.1", "mcp.proxied.invalid"), key: target.key, timeoutMs: 5000, env });
   t.after(() => c.close());
   await c.listTools();
   assert.ok(proxied > 0);
@@ -72,8 +74,8 @@ test("NO_PROXY: адрес из исключений идёт мимо прок�
   const proxy = http.createServer((req, res) => { proxied++; res.writeHead(502); res.end(); });
   proxy.on("connect", (req, sock) => { proxied++; sock.destroy(); });
   const port = await listen(t, proxy);
-  const c = await connect({ url: target.url.replace("127.0.0.1", "localhost"), key: target.key, timeoutMs: 5000, env: { HTTP_PROXY: `http://127.0.0.1:${port}`, NO_PROXY: "localhost" } });
-  await c.listTools();
+  // a non-loopback name (loopback is always direct, SEC-2); .invalid never resolves, so the direct attempt fails
+  // before sending — what matters is that the proxy never saw it
+  await assert.rejects(connect({ url: target.url.replace("127.0.0.1", "mcp.proxied.invalid"), key: target.key, timeoutMs: 5000, env: { HTTP_PROXY: `http://127.0.0.1:${port}`, NO_PROXY: "mcp.proxied.invalid" } }), (e) => e.phase === "before_send");
   assert.equal(proxied, 0);
-  await c.close();
 });

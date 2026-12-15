@@ -1,6 +1,7 @@
 // src/write.js — REQ-07: idempotency key, preview, y/N, --yes
 import { randomUUID } from "node:crypto";
 import { TransportError } from "./http.js";
+import { visible } from "./output.js";
 
 export async function runWrite({ client, tool, args, cli, io, isInteractive, ask }) {
   const props = tool.inputSchema.properties ?? {};
@@ -26,7 +27,7 @@ export async function runWrite({ client, tool, args, cli, io, isInteractive, ask
       if (r.transport) return { key, outcome: { kind: "transport", error: r.transport, write: true } };
       return { key, result: r.result, outcome: { kind: "result", result: r.result, write: true, hadTokenInCall: true } };
     }
-    io.stderr.write(`Preview only — nothing applied. To apply, repeat the same command with the same arguments plus:\n  --idempotency-key ${key} --preview-token ${sc.preview_token}\n`);
+    io.stderr.write(`Preview only — nothing applied. To apply, repeat the same command with the same arguments plus:\n  --idempotency-key ${key} --preview-token ${visible(sc.preview_token)}\n`);
   }
   return { key, result: r.result, outcome: { kind: "result", result: r.result, write: true, hadTokenInCall: !!call.preview_token } };
 }

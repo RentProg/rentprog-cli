@@ -3,6 +3,7 @@ import { CliError } from "./errors.js";
 export const DEFAULT_URL = "https://api.rentprog.ru/mcp";
 const RENTPROG_HOSTS = new Set(["rentprog.net", "api.rentprog.ru", "api.rentprog.com", "rentprog.pro"]);
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+export const isLoopback = (url) => LOOPBACK.has(new URL(url).hostname);
 
 export function canonicalUrl(str) {
   let u;
@@ -25,7 +26,7 @@ export function resolveCredentials({ env, saved, flags }) {
     if (!isAllowedUrl(url, { allowHost: flags.allowHost })) throw new CliError(2, `address not allowed: ${url} (use --allow-host to send a key from RENTPROG_API_KEY there)`);
     return { url, key: env.RENTPROG_API_KEY, source: "env" };
   }
-  if (!saved) throw new CliError(2, "not connected: run `rentprog login <key> --url <address from your RentProg profile>`");
+  if (!saved) throw new CliError(2, "not connected: run `echo rpa_… | rentprog login --key-stdin --url <address from your RentProg profile>`");
   // the saved file is local and editable: re-check the address before the key goes anywhere (cli-contract §5)
   if (!isAllowedUrl(canonicalUrl(saved.url), {})) throw new CliError(2, `saved address is not a RentProg address: ${saved.url} — run login again`);
   if (env.RENTPROG_MCP_URL && canonicalUrl(env.RENTPROG_MCP_URL) !== saved.url)
