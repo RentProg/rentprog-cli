@@ -99,10 +99,18 @@ const MUTANTS = [
   ["bin/rentprog.js", 'if (e.code === "EPIPE") process.exit(0);', ""],
   ["src/http.js", "noProxy: env.NO_PROXY ?? env.no_proxy", 'noProxy: ""'],
 ];
+// MUTATE_SHARD=i/n runs every n-th mutant starting at i (CI runs n shards in parallel); unset — all of them.
+const shardSpec = process.env.MUTATE_SHARD;
+const [shard, shards] = shardSpec ? shardSpec.split("/").map(Number) : [0, 1];
+if (!Number.isInteger(shard) || !Number.isInteger(shards) || shards < 1 || shard < 0 || shard >= shards) {
+  console.log(`MUTATE_SHARD must be i/n with 0 <= i < n, got "${shardSpec}"`); process.exit(1);
+}
+const mine = MUTANTS.filter((_, i) => i % shards === shard);
+if (shards > 1) console.log(`shard ${shard}/${shards}: ${mine.length} of ${MUTANTS.length} mutants`);
 // A red baseline would "kill" every mutant: the suite must be green before mutating.
 try { execSync("npm test", { stdio: "ignore", timeout: 180_000 }); } catch { console.log("baseline: npm test is red — fix it before mutating"); process.exit(1); }
 let survived = 0;
-for (const [file, from, to] of MUTANTS) {
+for (const [file, from, to] of mine) {
   const src = readFileSync(file, "utf8");
   if (!src.includes(from)) { console.log(`MISSING  ${file}: ${from}`); survived++; continue; }
   writeFileSync(file, src.replace(from, to));
@@ -112,5 +120,5 @@ for (const [file, from, to] of MUTANTS) {
   console.log(`${killed ? "killed  " : "SURVIVED"} ${file}: ${from.slice(0, 60)}`);
   if (!killed) survived++;
 }
-console.log(`${MUTANTS.length - survived}/${MUTANTS.length} killed`);
+console.log(`${mine.length - survived}/${mine.length} killed`);
 process.exit(survived ? 1 : 0);
